@@ -11,14 +11,14 @@ import {
   RocketLaunch,
   X,
 } from "@phosphor-icons/react";
-import { CATEGORY_META, GRAPH_NODES, STORY_CHAPTERS } from "@/data/graph";
+import { CATEGORY_META, GRAPH_NODES, WAYPOINTS } from "@/data/graph";
 import { PROFILE } from "@/data/profile";
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   onSelectNode: (nodeId: string) => void;
-  onSelectChapter: (chapterId: string) => void;
+  onSelectStopIndex: (index: number) => void;
 }
 
 interface PaletteItem {
@@ -34,7 +34,7 @@ export function CommandPalette({
   open,
   onClose,
   onSelectNode,
-  onSelectChapter,
+  onSelectStopIndex,
 }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -82,14 +82,14 @@ export function CommandPalette({
       },
     }));
 
-    const chapterItems: PaletteItem[] = STORY_CHAPTERS.map((ch) => ({
-      id: `ch-${ch.id}`,
-      label: ch.title,
-      group: "Capitulos del grafo",
-      hint: ch.label,
+    const stopItems: PaletteItem[] = WAYPOINTS.map((wp, idx) => ({
+      id: `wp-${wp.id}`,
+      label: wp.title,
+      group: "Paradas del recorrido",
+      hint: wp.stepLabel,
       kind: "chapter",
       action: () => {
-        onSelectChapter(ch.id);
+        onSelectStopIndex(idx);
         onClose();
       },
     }));
@@ -106,8 +106,8 @@ export function CommandPalette({
       },
     }));
 
-    return [...projectItems, ...quickActions, ...chapterItems, ...nodeItems];
-  }, [copiedEmail, onClose, onSelectChapter, onSelectNode, router]);
+    return [...projectItems, ...quickActions, ...stopItems, ...nodeItems];
+  }, [copiedEmail, onClose, onSelectNode, onSelectStopIndex, router]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

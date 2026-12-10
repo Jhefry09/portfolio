@@ -57,7 +57,7 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="/#grafo"
+              href="/"
               className="inline-flex items-center gap-2 rounded-lg bg-[#4f8ff7] px-4 py-2.5 text-xs font-semibold text-[#0b0f17] transition-colors hover:bg-[#6ba2ff]"
             >
               <ArrowLeft size={15} weight="bold" />

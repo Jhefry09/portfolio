@@ -18,7 +18,7 @@ export function DemoShell({ currentSlug, title, children }: DemoShellProps) {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
-              href="/#proyectos"
+              href="/"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#232f45] bg-[#131926] px-3 py-1.5 text-xs font-medium text-[#eef2f8] transition-colors hover:border-[#4f8ff7]/70 hover:text-[#4f8ff7]"
             >
               <ArrowLeft size={14} weight="bold" />

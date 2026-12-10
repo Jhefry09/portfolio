@@ -26,7 +26,7 @@ export function NodeInspector({ nodeId, onSelectNode, onClose }: NodeInspectorPr
   const neighbors = GRAPH_NODES.filter((n) => neighborIds.has(n.id)).slice(0, 6);
 
   return (
-    <div className="rounded-xl border border-[#232f45] bg-[#131926]/95 p-4 shadow-xl backdrop-blur-md">
+    <div className="fixed bottom-4 right-4 z-30 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-[#232f45] bg-[#0b0f17]/92 p-4 shadow-[0_24px_70px_rgba(0,0,0,0.7)] backdrop-blur-md sm:bottom-6 sm:right-6">
       <div className="flex items-start justify-between gap-3">
         <div>
           <span
@@ -48,7 +48,7 @@ export function NodeInspector({ nodeId, onSelectNode, onClose }: NodeInspectorPr
         </button>
       </div>
 
-      <p className="mt-2 text-sm leading-relaxed text-[#9aa8bf]">{node.summary}</p>
+      <p className="mt-2 text-xs leading-relaxed text-[#9aa8bf] sm:text-sm">{node.summary}</p>
 
       {neighbors.length > 0 && (
         <div className="mt-3">
@@ -59,7 +59,7 @@ export function NodeInspector({ nodeId, onSelectNode, onClose }: NodeInspectorPr
                 key={neighbor.id}
                 type="button"
                 onClick={() => onSelectNode(neighbor.id)}
-                className="rounded-md border border-[#232f45] bg-[#0b0f17] px-2 py-1 font-mono text-[11px] text-[#eef2f8] transition-colors hover:border-[#4f8ff7]/70 hover:text-[#4f8ff7]"
+                className="rounded-md border border-[#232f45] bg-[#131926] px-2 py-1 font-mono text-[11px] text-[#eef2f8] transition-colors hover:border-[#4f8ff7]/70 hover:text-[#4f8ff7]"
               >
                 {neighbor.label}
               </button>
