@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-canvas: #0b0f17;
+  --color-surface: #131926;
+  --color-elevated: #1a2233;
+  --color-border: #232f45;
+  --color-ink: #eef2f8;
+  --color-muted: #9aa8bf;
+  --color-accent: #4f8ff7;
+  --color-lamp: #e0a952;
+}
+
+.obsidian-grid {
+  background-color: #0d131f;
+  background-image: radial-gradient(rgba(79, 143, 247, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

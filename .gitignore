@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*.local
+*.log
+*.aux
+*.out
+.engram/
+curriculum/*.aux
+curriculum/*.log
+curriculum/*.out
