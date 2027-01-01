@@ -37,6 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      suppressHydrationWarning
       className={`${bricolage.variable} ${onest.variable} ${jetbrainsMono.variable} dark`}
     >
       <body className="min-h-screen overflow-x-clip bg-[var(--niri-bg)] text-[var(--niri-ink)] font-sans antialiased">

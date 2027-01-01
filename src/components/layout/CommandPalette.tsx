@@ -9,6 +9,7 @@ import {
   FilePdf,
   Flask,
   MagnifyingGlass,
+  Palette,
   Phone,
   SquaresFour,
   X,
@@ -16,12 +17,14 @@ import {
 import { ALL_WINDOWS, WORKSPACES } from "@/data/workspaces";
 import { PROJECTS } from "@/data/projects";
 import { PROFILE, SKILL_GROUPS } from "@/data/profile";
+import { MATUGEN_THEMES, type ThemeMode } from "@/data/themes";
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   onNavigate: (wsIndex: number, winIndex: number) => void;
   onOpenOverview: () => void;
+  onSelectTheme: (mode: ThemeMode) => void;
 }
 
 interface PaletteItem {
@@ -30,7 +33,8 @@ interface PaletteItem {
   group: string;
   hint?: string;
   keywords?: string;
-  kind: "demo" | "window" | "overview" | "cv" | "email" | "phone";
+  kind: "demo" | "window" | "overview" | "cv" | "email" | "phone" | "theme";
+  swatch?: string;
   action: () => void;
 }
 
@@ -39,6 +43,7 @@ export function CommandPalette({
   onClose,
   onNavigate,
   onOpenOverview,
+  onSelectTheme,
 }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -61,6 +66,34 @@ export function CommandPalette({
         },
       };
     });
+
+    const themeItems: PaletteItem[] = [
+      {
+        id: "theme-auto",
+        label: "Tema: Auto por workspace",
+        group: "Wallpaper y Matugen",
+        hint: "Cambia color al scrollear",
+        keywords: "tema wallpaper color matugen auto dinamico",
+        kind: "theme",
+        action: () => {
+          onSelectTheme("auto");
+          onClose();
+        },
+      },
+      ...MATUGEN_THEMES.map((theme) => ({
+        id: `theme-${theme.id}`,
+        label: `Tema: ${theme.name}`,
+        group: "Wallpaper y Matugen",
+        hint: theme.subtitle,
+        keywords: `tema wallpaper color matugen ${theme.name.toLowerCase()}`,
+        kind: "theme" as const,
+        swatch: theme.primary,
+        action: () => {
+          onSelectTheme(theme.id);
+          onClose();
+        },
+      })),
+    ];
 
     const demoItems: PaletteItem[] = PROJECTS.map((project) => ({
       id: `demo-${project.slug}`,
@@ -137,8 +170,8 @@ export function CommandPalette({
       },
     ];
 
-    return [...quickActions, ...windowItems, ...demoItems, ...skillShortcuts];
-  }, [copiedKey, onClose, onNavigate, onOpenOverview, router]);
+    return [...quickActions, ...themeItems, ...windowItems, ...demoItems, ...skillShortcuts];
+  }, [copiedKey, onClose, onNavigate, onOpenOverview, onSelectTheme, router]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -183,18 +216,23 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--niri-bg)]/84 px-4 pt-20 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#060912]/72 px-4 pt-20"
       role="dialog"
       aria-modal="true"
       aria-label="Spotlight"
       onClick={onClose}
     >
       <div
-        className="niri-window-shape niri-window-shadow w-full max-w-xl overflow-hidden border-2 border-[#9dbbfd] bg-[var(--niri-surface-active)]"
+        className="niri-window-shape niri-glass-active niri-glass-overlay w-full max-w-xl overflow-hidden border-2 border-[var(--matugen-primary)] bg-[var(--matugen-surface-active)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--niri-border-subtle)] px-4 py-3.5">
-          <MagnifyingGlass size={18} weight="regular" className="shrink-0 text-[#9dbbfd]" />
+        <div className="flex items-center gap-3 border-b border-white/12 px-4 py-3.5">
+          <MagnifyingGlass
+            size={18}
+            weight="regular"
+            className="shrink-0"
+            style={{ color: "var(--matugen-primary)" }}
+          />
           <input
             type="text"
             autoFocus
@@ -203,22 +241,25 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Buscar ventanas, proyectos, skills o contacto..."
-            className="w-full bg-transparent text-sm text-[var(--niri-ink)] placeholder:text-[var(--niri-ink-muted)] focus:outline-none"
+            placeholder="Buscar ventanas, proyectos, temas o contacto..."
+            className="w-full bg-transparent text-sm text-[var(--matugen-ink)] placeholder:text-[var(--matugen-ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1 text-[var(--niri-ink-secondary)] hover:bg-[var(--niri-surface-committed)] hover:text-[var(--niri-ink)] focus-visible:outline-2 focus-visible:outline-[#9dbbfd]"
+            className="rounded-full p-1 text-[var(--matugen-ink-secondary)] hover:bg-[var(--matugen-primary-container)] hover:text-[var(--matugen-ink)] focus-visible:outline-2 focus-visible:outline-[var(--matugen-primary)]"
             aria-label="Cerrar Spotlight"
           >
             <X size={16} weight="bold" />
           </button>
         </div>
 
-        <ul className="niri-scroll-inner max-h-80 overflow-y-auto divide-y divide-[var(--niri-border-subtle)]" role="listbox">
+        <ul
+          className="niri-scroll-inner max-h-80 overflow-y-auto divide-y divide-white/10"
+          role="listbox"
+        >
           {filtered.length === 0 ? (
-            <li className="px-4 py-6 text-center text-sm text-[var(--niri-ink-secondary)]">
+            <li className="px-4 py-6 text-center text-sm text-[var(--matugen-ink-secondary)]">
               Sin coincidencias para &ldquo;{query}&rdquo;.
             </li>
           ) : (
@@ -232,31 +273,72 @@ export function CommandPalette({
                     onMouseEnter={() => setActiveIndex(idx)}
                     className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
                       selected
-                        ? "bg-[var(--niri-surface-committed)] text-[var(--niri-ink)]"
-                        : "text-[var(--niri-ink-secondary)] hover:bg-[var(--niri-surface-committed)]/55"
+                        ? "bg-[var(--matugen-primary-container)] text-[var(--matugen-ink)]"
+                        : "text-[var(--matugen-ink-secondary)] hover:bg-[var(--matugen-primary-container)]/50"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      {item.kind === "demo" ? (
-                        <Flask size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
-                      ) : item.kind === "cv" ? (
-                        <FilePdf size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
-                      ) : item.kind === "overview" ? (
-                        <SquaresFour size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
-                      ) : item.kind === "phone" || item.kind === "email" ? (
-                        item.kind === "phone" ? (
-                          <Phone size={16} weight="regular" className="shrink-0 text-[var(--niri-success)]" />
+                      {item.kind === "theme" ? (
+                        item.swatch ? (
+                          <span
+                            className="h-4 w-4 shrink-0 rounded-full border border-white/30"
+                            style={{ backgroundColor: item.swatch }}
+                          />
                         ) : (
-                          <Copy size={16} weight="regular" className="shrink-0 text-[var(--niri-success)]" />
+                          <Palette
+                            size={16}
+                            weight="regular"
+                            className="shrink-0"
+                            style={{ color: "var(--matugen-primary)" }}
+                          />
                         )
+                      ) : item.kind === "demo" ? (
+                        <Flask
+                          size={16}
+                          weight="regular"
+                          className="shrink-0"
+                          style={{ color: "var(--matugen-primary)" }}
+                        />
+                      ) : item.kind === "cv" ? (
+                        <FilePdf
+                          size={16}
+                          weight="regular"
+                          className="shrink-0"
+                          style={{ color: "var(--matugen-primary)" }}
+                        />
+                      ) : item.kind === "overview" ? (
+                        <SquaresFour
+                          size={16}
+                          weight="regular"
+                          className="shrink-0"
+                          style={{ color: "var(--matugen-secondary)" }}
+                        />
+                      ) : item.kind === "phone" ? (
+                        <Phone
+                          size={16}
+                          weight="regular"
+                          className="shrink-0"
+                          style={{ color: "var(--matugen-tertiary)" }}
+                        />
+                      ) : item.kind === "email" ? (
+                        <Copy
+                          size={16}
+                          weight="regular"
+                          className="shrink-0"
+                          style={{ color: "var(--matugen-tertiary)" }}
+                        />
                       ) : (
-                        <AppWindow size={16} weight="regular" className="shrink-0 text-[var(--niri-ink-secondary)]" />
+                        <AppWindow
+                          size={16}
+                          weight="regular"
+                          className="shrink-0 text-[var(--matugen-ink-secondary)]"
+                        />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[var(--niri-ink)]">
+                        <p className="truncate text-sm font-medium text-[var(--matugen-ink)]">
                           {item.label}
                         </p>
-                        <p className="truncate text-xs text-[var(--niri-ink-muted)]">
+                        <p className="truncate text-xs text-[var(--matugen-ink-muted)]">
                           {item.group}
                           {item.hint ? ` | ${item.hint}` : ""}
                         </p>
@@ -265,8 +347,9 @@ export function CommandPalette({
                     <ArrowRight
                       size={14}
                       weight="bold"
+                      style={{ color: "var(--matugen-primary)" }}
                       className={`shrink-0 transition-opacity ${
-                        selected ? "text-[#9dbbfd] opacity-100" : "opacity-0"
+                        selected ? "opacity-100" : "opacity-0"
                       }`}
                     />
                   </button>
@@ -276,7 +359,7 @@ export function CommandPalette({
           )}
         </ul>
 
-        <div className="flex items-center justify-between border-t border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] px-4 py-2.5 text-xs text-[var(--niri-ink-muted)]">
+        <div className="flex items-center justify-between border-t border-white/12 bg-[var(--matugen-surface-deep)] px-4 py-2.5 text-xs text-[var(--matugen-ink-muted)]">
           <span>
             <span className="font-mono">Flechas</span> navegar | <span className="font-mono">Enter</span> abrir
           </span>

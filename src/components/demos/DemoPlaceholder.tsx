@@ -28,7 +28,7 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
     >
       <DemoShell currentSlug={slug} title={project.title}>
         <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="niri-window-shape niri-window-shadow overflow-hidden border-2 border-[#9dbbfd] bg-[var(--niri-surface-active)]">
+          <div className="niri-window-shape niri-glass-active overflow-hidden border-2 border-[var(--matugen-primary)] bg-[var(--matugen-surface-active)]">
             <div className="p-6 sm:p-10">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -43,7 +43,7 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
                   </p>
                 </div>
 
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9dbbfd]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--matugen-primary)]">
                   <Flask size={14} weight="regular" />
                   <span>{project.demoStatus}</span>
                 </span>
@@ -60,7 +60,7 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
 
             <div className="border-t border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] p-6 sm:p-10">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--niri-ink)]">
-                <Stack size={18} weight="regular" className="text-[#9dbbfd]" />
+                <Stack size={18} weight="regular" className="text-[var(--matugen-primary)]" />
                 <h2>Alcance previsto para la version mockeada ({project.phaseLabel})</h2>
               </div>
 
@@ -85,7 +85,7 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
                 <Link
                   href="/"
                   transitionTypes={["nav-back"]}
-                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#9dbbfd] px-5 text-sm font-semibold text-[#0b0e17] whitespace-nowrap transition-colors hover:bg-[var(--niri-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--matugen-primary)] px-5 text-sm font-semibold text-[var(--matugen-on-primary)] whitespace-nowrap transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)]"
                 >
                   <ArrowLeft size={15} weight="bold" />
                   <span>Volver al portfolio</span>

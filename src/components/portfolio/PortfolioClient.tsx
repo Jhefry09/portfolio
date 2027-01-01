@@ -1,9 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ALL_WINDOWS, WORKSPACES } from "@/data/workspaces";
+import {
+  MATUGEN_THEMES,
+  resolveTheme,
+  type ThemeMode,
+} from "@/data/themes";
 import { DmsTopBar } from "@/components/niri/DmsTopBar";
+import { WallpaperBackdrop } from "@/components/niri/WallpaperBackdrop";
+import { WallpaperPicker } from "@/components/niri/WallpaperPicker";
 import { WorkspaceStrip } from "@/components/niri/WorkspaceStrip";
 import { NiriWindow } from "@/components/niri/NiriWindow";
 import { NiriOverview } from "@/components/niri/NiriOverview";
@@ -22,8 +36,41 @@ import {
 import { CommandPalette } from "@/components/layout/CommandPalette";
 
 const WHEEL_THRESHOLD = 32;
-const WHEEL_LOCK_MS = 480;
+const WHEEL_LOCK_MS = 340;
 const WHEEL_RESET_MS = 160;
+const THEME_STORAGE_KEY = "portfolio-matugen-mode";
+
+function isValidThemeMode(value: string | null): value is ThemeMode {
+  if (value === "auto") return true;
+  return MATUGEN_THEMES.some((t) => t.id === value);
+}
+
+const themeListeners = new Set<() => void>();
+
+function subscribeThemeMode(callback: () => void): () => void {
+  themeListeners.add(callback);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === THEME_STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  return () => {
+    themeListeners.delete(callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function getThemeModeSnapshot(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return isValidThemeMode(saved) ? saved : "auto";
+  } catch {
+    return "auto";
+  }
+}
+
+function getServerThemeMode(): ThemeMode {
+  return "auto";
+}
 
 export function PortfolioClient() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -34,6 +81,12 @@ export function PortfolioClient() {
   );
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const themeMode = useSyncExternalStore(
+    subscribeThemeMode,
+    getThemeModeSnapshot,
+    getServerThemeMode
+  );
 
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const ws0Ref = useRef<HTMLElement | null>(null);
@@ -50,7 +103,27 @@ export function PortfolioClient() {
     activeWindowByWs: WORKSPACES.map(() => 0),
     overviewOpen: false,
     spotlightOpen: false,
+    pickerOpen: false,
   });
+
+  const activeTheme = useMemo(
+    () => resolveTheme(themeMode, activeWorkspace),
+    [themeMode, activeWorkspace]
+  );
+
+  // Sincronizar selector data-theme en <html> para que body, selection y scrollbars adopten el tema vivo
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme.id;
+  }, [activeTheme.id]);
+
+  const handleSelectTheme = useCallback((mode: ThemeMode) => {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // Ignorar si almacenamiento no esta disponible
+    }
+    themeListeners.forEach((listener) => listener());
+  }, []);
 
   useEffect(() => {
     stateRef.current = {
@@ -58,8 +131,9 @@ export function PortfolioClient() {
       activeWindowByWs,
       overviewOpen,
       spotlightOpen,
+      pickerOpen,
     };
-  }, [activeWindowByWs, activeWorkspace, overviewOpen, spotlightOpen]);
+  }, [activeWindowByWs, activeWorkspace, overviewOpen, pickerOpen, spotlightOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -154,7 +228,15 @@ export function PortfolioClient() {
 
     const onWheel = (e: WheelEvent) => {
       const current = stateRef.current;
-      if (current.overviewOpen || current.spotlightOpen || e.ctrlKey || e.metaKey) return;
+      if (
+        current.overviewOpen ||
+        current.spotlightOpen ||
+        current.pickerOpen ||
+        e.ctrlKey ||
+        e.metaKey
+      ) {
+        return;
+      }
 
       const useX = Math.abs(e.deltaX) > Math.abs(e.deltaY);
       let rawDelta = useX ? e.deltaX : e.deltaY;
@@ -162,7 +244,6 @@ export function PortfolioClient() {
       else if (e.deltaMode === 2) rawDelta *= 400;
       if (rawDelta === 0) return;
 
-      // Respetar scroll interno si el contenido excede el alto disponible en pantallas bajas
       if (!useX) {
         const scrollEl = (e.target as HTMLElement | null)?.closest<HTMLElement>(
           "[data-niri-scroll]"
@@ -231,6 +312,7 @@ export function PortfolioClient() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOverviewOpen(false);
+        setPickerOpen(false);
         setSpotlightOpen((prev) => !prev);
         return;
       }
@@ -243,9 +325,17 @@ export function PortfolioClient() {
         tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable;
       if (isEditing) return;
 
+      if (e.key.toLowerCase() === "y" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        setOverviewOpen(false);
+        setPickerOpen((prev) => !prev);
+        return;
+      }
+
       if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
         if (document.activeElement === document.body || overviewOpen) {
           e.preventDefault();
+          setPickerOpen(false);
           setOverviewOpen((prev) => !prev);
         }
         return;
@@ -253,11 +343,12 @@ export function PortfolioClient() {
 
       if (e.key.toLowerCase() === "o" && !e.ctrlKey && !e.altKey && !e.metaKey) {
         e.preventDefault();
+        setPickerOpen(false);
         setOverviewOpen((prev) => !prev);
         return;
       }
 
-      if (overviewOpen) return;
+      if (overviewOpen || pickerOpen) return;
 
       const currentWin = activeWindowByWs[activeWorkspace] ?? 0;
       const currentWs = WORKSPACES[activeWorkspace];
@@ -303,7 +394,7 @@ export function PortfolioClient() {
 
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [activeWindowByWs, activeWorkspace, navigateTo, overviewOpen, spotlightOpen]);
+  }, [activeWindowByWs, activeWorkspace, navigateTo, overviewOpen, pickerOpen, spotlightOpen]);
 
   const activeWinIndex = activeWindowByWs[activeWorkspace] ?? 0;
 
@@ -468,24 +559,52 @@ export function PortfolioClient() {
   return (
     <div
       ref={stageContainerRef}
+      data-theme={activeTheme.id}
       className={
         isMobile ? "relative min-h-screen overflow-x-clip" : "fixed inset-0 overflow-hidden"
       }
     >
-      <div aria-hidden="true" className="niri-backdrop pointer-events-none fixed inset-0 -z-10" />
+      <WallpaperBackdrop
+        activeThemeId={activeTheme.id}
+        activeWorkspace={activeWorkspace}
+        activeWindowIndex={activeWinIndex}
+        overviewOpen={overviewOpen}
+        reducedMotion={reducedMotion}
+      />
 
       <DmsTopBar
         activeWorkspace={activeWorkspace}
         activeWindowIndex={activeWinIndex}
         progressRatio={progressRatio}
         isMobile={isMobile}
+        themeMode={themeMode}
+        activeTheme={activeTheme}
+        pickerOpen={pickerOpen}
         onSelectWorkspace={(wsIdx) => navigateTo(wsIdx, activeWindowByWs[wsIdx] ?? 0)}
-        onOpenOverview={() => setOverviewOpen(true)}
+        onOpenOverview={() => {
+          setPickerOpen(false);
+          setOverviewOpen(true);
+        }}
         onOpenSpotlight={() => {
           setOverviewOpen(false);
+          setPickerOpen(false);
           setSpotlightOpen(true);
         }}
+        onTogglePicker={() => {
+          setOverviewOpen(false);
+          setSpotlightOpen(false);
+          setPickerOpen((prev) => !prev);
+        }}
         reducedMotion={reducedMotion}
+      />
+
+      <WallpaperPicker
+        open={pickerOpen}
+        themeMode={themeMode}
+        activeThemeId={activeTheme.id}
+        reducedMotion={reducedMotion}
+        onSelectMode={handleSelectTheme}
+        onClose={() => setPickerOpen(false)}
       />
 
       {isMobile ? (
@@ -498,7 +617,7 @@ export function PortfolioClient() {
             transition={
               reducedMotion
                 ? { duration: 0 }
-                : { duration: 0.42, ease: [0.05, 0.9, 0.5, 1.2] }
+                : { type: "spring", stiffness: 240, damping: 28, mass: 0.85 }
             }
             className="flex h-full w-full flex-col will-change-transform"
           >
@@ -521,6 +640,7 @@ export function PortfolioClient() {
         onClose={() => setSpotlightOpen(false)}
         onNavigate={navigateTo}
         onOpenOverview={() => setOverviewOpen(true)}
+        onSelectTheme={handleSelectTheme}
       />
     </div>
   );
