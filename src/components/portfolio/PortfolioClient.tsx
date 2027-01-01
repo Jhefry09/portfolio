@@ -11,7 +11,6 @@ import {
 import { motion, useReducedMotion } from "motion/react";
 import { ALL_WINDOWS, WORKSPACES } from "@/data/workspaces";
 import {
-  MATUGEN_THEMES,
   resolveTheme,
   type ThemeMode,
 } from "@/data/themes";
@@ -34,43 +33,16 @@ import {
   StackWindow,
 } from "@/components/niri/WindowContents";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import {
+  getServerThemeMode,
+  getThemeModeSnapshot,
+  setThemeMode,
+  subscribeThemeMode,
+} from "@/components/layout/ThemeSync";
 
 const WHEEL_THRESHOLD = 32;
 const WHEEL_LOCK_MS = 340;
 const WHEEL_RESET_MS = 160;
-const THEME_STORAGE_KEY = "portfolio-matugen-mode";
-
-function isValidThemeMode(value: string | null): value is ThemeMode {
-  if (value === "auto") return true;
-  return MATUGEN_THEMES.some((t) => t.id === value);
-}
-
-const themeListeners = new Set<() => void>();
-
-function subscribeThemeMode(callback: () => void): () => void {
-  themeListeners.add(callback);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_STORAGE_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    themeListeners.delete(callback);
-    window.removeEventListener("storage", onStorage);
-  };
-}
-
-function getThemeModeSnapshot(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return isValidThemeMode(saved) ? saved : "auto";
-  } catch {
-    return "auto";
-  }
-}
-
-function getServerThemeMode(): ThemeMode {
-  return "auto";
-}
 
 export function PortfolioClient() {
   const reducedMotion = Boolean(useReducedMotion());
@@ -117,12 +89,7 @@ export function PortfolioClient() {
   }, [activeTheme.id]);
 
   const handleSelectTheme = useCallback((mode: ThemeMode) => {
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
-    } catch {
-      // Ignorar si almacenamiento no esta disponible
-    }
-    themeListeners.forEach((listener) => listener());
+    setThemeMode(mode);
   }, []);
 
   useEffect(() => {

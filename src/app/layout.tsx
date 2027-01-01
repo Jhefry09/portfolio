@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Onest } from "next/font/google";
+import { ThemeSync } from "@/components/layout/ThemeSync";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -41,6 +42,7 @@ export default function RootLayout({
       className={`${bricolage.variable} ${onest.variable} ${jetbrainsMono.variable} dark`}
     >
       <body className="min-h-screen overflow-x-clip bg-[var(--niri-bg)] text-[var(--niri-ink)] font-sans antialiased">
+        <ThemeSync />
         {children}
       </body>
     </html>

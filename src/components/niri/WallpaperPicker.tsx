@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Sparkle, X } from "@phosphor-icons/react";
@@ -23,8 +23,18 @@ export function WallpaperPicker({
   onSelectMode,
   onClose,
 }: WallpaperPickerProps) {
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    const selectedButton = panelRef.current?.querySelector<HTMLButtonElement>(
+      'button[data-selected="true"]'
+    );
+    const firstControl = panelRef.current?.querySelector<HTMLButtonElement>(
+      'button[data-picker-option="true"], button'
+    );
+    (selectedButton ?? firstControl)?.focus();
+
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -45,13 +55,14 @@ export function WallpaperPicker({
             className="fixed inset-0 z-40"
           />
           <motion.div
+            ref={panelRef}
             role="dialog"
             aria-label="Selector de wallpaper y tema Matugen"
             initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.05, 0.7, 0.1, 1] }}
-            className="niri-window-shape niri-glass-active niri-glass-overlay fixed top-14 right-2 z-50 w-[min(92vw,320px)] overflow-hidden border border-[var(--matugen-primary)]/45 bg-[var(--matugen-surface-active)] p-4 sm:right-3"
+            className="niri-window-shape niri-glass-active niri-glass-overlay fixed top-14 right-2 z-50 max-h-[calc(100dvh-4.5rem)] w-[min(92vw,320px)] overflow-x-hidden overflow-y-auto border border-[var(--matugen-primary)]/45 bg-[var(--matugen-surface-active)] p-4 sm:right-3"
           >
             <div className="flex items-center justify-between gap-2 pb-3">
               <div>
@@ -74,6 +85,8 @@ export function WallpaperPicker({
 
             <button
               type="button"
+              data-picker-option="true"
+              data-selected={themeMode === "auto" ? "true" : undefined}
               onClick={() => onSelectMode("auto")}
               className={`mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--matugen-primary)] ${
                 themeMode === "auto"
@@ -109,6 +122,8 @@ export function WallpaperPicker({
                   <button
                     key={theme.id}
                     type="button"
+                    data-picker-option="true"
+                    data-selected={isPinned ? "true" : undefined}
                     onClick={() => onSelectMode(theme.id)}
                     className={`group overflow-hidden rounded-2xl border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--matugen-primary)] ${
                       isPinned

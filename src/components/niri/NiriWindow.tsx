@@ -19,7 +19,7 @@ export function NiriWindow({ id, label, isActive, onFocus, children }: NiriWindo
       onClick={() => {
         if (!isActive) onFocus();
       }}
-      className={`niri-window-shape niri-window-contain relative flex shrink-0 flex-col overflow-hidden border-2 transition-[opacity,transform,border-color] duration-200 ease-out ${
+      className={`niri-window-shape niri-window-contain relative flex shrink-0 flex-col overflow-hidden border-2 transition-[opacity,transform,scale,border-color] duration-200 ease-out ${
         isActive
           ? "niri-glass-active scale-100 border-[var(--matugen-primary)] bg-[var(--matugen-surface-active)] opacity-100"
           : "niri-glass-inactive cursor-pointer scale-[0.985] border-white/12 bg-[var(--matugen-surface)] opacity-[0.86] hover:border-[var(--matugen-primary)]/55 hover:opacity-95"
