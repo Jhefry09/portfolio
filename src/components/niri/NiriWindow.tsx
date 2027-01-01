@@ -19,10 +19,10 @@ export function NiriWindow({ id, label, isActive, onFocus, children }: NiriWindo
       onClick={() => {
         if (!isActive) onFocus();
       }}
-      className={`niri-window-shape relative flex shrink-0 flex-col overflow-hidden border-2 transition-[opacity,border-color,background-color,box-shadow] duration-300 ${
+      className={`niri-window-shape niri-window-contain relative flex shrink-0 flex-col overflow-hidden border-2 transition-[opacity,transform,scale,border-color] duration-200 ease-out ${
         isActive
-          ? "niri-window-shadow border-[#9dbbfd] bg-[var(--niri-surface-active)] opacity-100"
-          : "cursor-pointer border-[var(--niri-border)] bg-[var(--niri-surface)] opacity-90 hover:border-[#9dbbfd]/60 hover:opacity-95"
+          ? "niri-glass-active scale-100 border-[var(--matugen-primary)] bg-[var(--matugen-surface-active)] opacity-100"
+          : "niri-glass-inactive cursor-pointer scale-[0.985] border-white/12 bg-[var(--matugen-surface)] opacity-[0.86] hover:border-[var(--matugen-primary)]/55 hover:opacity-95"
       } w-[90vw] snap-center md:h-full md:w-[min(84vw,1380px)]`}
     >
       <div data-niri-scroll className="niri-scroll-inner flex h-full flex-col overflow-y-auto">

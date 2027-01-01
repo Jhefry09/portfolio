@@ -106,7 +106,7 @@ export function WorkspaceStrip({
         className="scroll-mt-14 py-7"
       >
         <div className="mb-3 flex items-center justify-between gap-3 px-4">
-          <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--niri-ink)] text-balance">
+          <h2 className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--matugen-ink)] text-balance">
             {workspace.title}
           </h2>
 
@@ -119,8 +119,13 @@ export function WorkspaceStrip({
                   type="button"
                   onClick={() => scrollNativeToWindow(win.windowIndex)}
                   aria-label={`Ir a ${win.title}`}
-                  className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd] ${
-                    active ? "w-6 bg-[#9dbbfd]" : "w-2 bg-[var(--niri-ink-muted)]/55"
+                  style={{
+                    backgroundColor: active
+                      ? "var(--matugen-primary)"
+                      : "color-mix(in srgb, var(--matugen-ink-muted) 55%, transparent)",
+                  }}
+                  className={`h-2 rounded-full transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)] ${
+                    active ? "w-6" : "w-2"
                   }`}
                 />
               );
@@ -157,10 +162,12 @@ export function WorkspaceStrip({
           transition={
             reducedMotion
               ? { duration: 0 }
-              : { duration: 0.4, ease: [0.05, 0.9, 0.5, 1.2] }
+              : { type: "spring", stiffness: 260, damping: 30, mass: 0.8 }
           }
           style={{ paddingLeft: sidePad, paddingRight: sidePad }}
-          className="flex h-full w-max items-stretch gap-2 will-change-transform"
+          className={`flex h-full w-max items-stretch gap-2 ${
+            isActiveWorkspace ? "will-change-transform" : ""
+          }`}
         >
           {children}
         </motion.div>
@@ -169,14 +176,16 @@ export function WorkspaceStrip({
       <div className="mx-auto flex h-8 w-full max-w-[min(84vw,1380px)] shrink-0 items-center justify-between gap-3 px-2 pt-1.5">
         <span
           className={`text-xs font-medium transition-colors ${
-            isActiveWorkspace ? "text-[var(--niri-ink-secondary)]" : "text-[var(--niri-ink-muted)]"
+            isActiveWorkspace
+              ? "text-[var(--matugen-ink-secondary)]"
+              : "text-[var(--matugen-ink-muted)]"
           }`}
         >
           {workspace.title}
         </span>
 
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[11px] tabular-nums text-[var(--niri-ink-muted)]">
+          <span className="font-mono text-[11px] tabular-nums text-[var(--matugen-ink-muted)]">
             {activeWindowIndex + 1}/{windowCount}
           </span>
 
@@ -185,7 +194,7 @@ export function WorkspaceStrip({
             onClick={() => onFocusWindow(workspace.index, Math.max(0, activeWindowIndex - 1))}
             disabled={activeWindowIndex <= 0}
             aria-label="Ventana anterior"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] text-[var(--niri-ink)] transition-colors hover:border-[#9dbbfd] hover:text-[#9dbbfd] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--matugen-border-subtle)] bg-[var(--matugen-bar-bg)] text-[var(--matugen-ink)] transition-theme hover:border-[var(--matugen-primary)] hover:text-[var(--matugen-primary)] disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)]"
           >
             <CaretLeft size={13} weight="bold" />
           </button>
@@ -200,10 +209,13 @@ export function WorkspaceStrip({
                   onClick={() => onFocusWindow(workspace.index, win.windowIndex)}
                   aria-label={`Enfocar ${win.title}`}
                   title={win.shortTitle}
-                  className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd] ${
-                    active
-                      ? "w-6 bg-[#9dbbfd]"
-                      : "w-2 bg-[var(--niri-ink-muted)]/55 hover:bg-[#9dbbfd]/60"
+                  style={{
+                    backgroundColor: active
+                      ? "var(--matugen-primary)"
+                      : "color-mix(in srgb, var(--matugen-ink-muted) 55%, transparent)",
+                  }}
+                  className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)] ${
+                    active ? "w-6" : "w-2 hover:opacity-90"
                   }`}
                 />
               );
@@ -215,7 +227,7 @@ export function WorkspaceStrip({
               type="button"
               onClick={() => onFocusWindow(workspace.index, activeWindowIndex + 1)}
               aria-label="Siguiente ventana"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] text-[var(--niri-ink)] transition-colors hover:border-[#9dbbfd] hover:text-[#9dbbfd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--matugen-border-subtle)] bg-[var(--matugen-bar-bg)] text-[var(--matugen-ink)] transition-theme hover:border-[var(--matugen-primary)] hover:text-[var(--matugen-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)]"
             >
               <CaretRight size={13} weight="bold" />
             </button>
@@ -223,7 +235,12 @@ export function WorkspaceStrip({
             <button
               type="button"
               onClick={onNextWorkspace}
-              className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--niri-surface-committed)] px-3 text-xs font-medium text-[var(--niri-ink)] whitespace-nowrap transition-colors hover:bg-[#9dbbfd] hover:text-[#0b0e17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
+              style={{
+                backgroundColor: "var(--matugen-primary-container)",
+                color: "var(--matugen-primary)",
+                borderColor: "var(--matugen-border)",
+              }}
+              className="inline-flex h-7 items-center gap-1 rounded-full border px-3 text-xs font-semibold whitespace-nowrap transition-theme hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--matugen-primary)]"
             >
               <span>Siguiente</span>
               <ArrowDown size={12} weight="bold" />
@@ -233,7 +250,7 @@ export function WorkspaceStrip({
               type="button"
               disabled
               aria-label="Ultima ventana"
-              className="inline-flex h-7 w-7 cursor-not-allowed items-center justify-center rounded-full border border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] text-[var(--niri-ink-muted)]/50"
+              className="inline-flex h-7 w-7 cursor-not-allowed items-center justify-center rounded-full border border-[var(--matugen-border-subtle)] bg-[var(--matugen-bar-bg)] text-[var(--matugen-ink-muted)]/50"
             >
               <CaretRight size={13} weight="bold" />
             </button>

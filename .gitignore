@@ -6,6 +6,6 @@ out/
 *.aux
 *.out
 .engram/
-curriculum/*.aux
-curriculum/*.log
-curriculum/*.out
+next-env.d.ts
+tsconfig.tsbuildinfo
+curriculum/
