@@ -1,133 +1,526 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useMotionValueEvent, useScroll } from "motion/react";
-import { GRAPH_NODES, NodeCategory, WAYPOINTS } from "@/data/graph";
-import { Navbar } from "@/components/layout/Navbar";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { ALL_WINDOWS, WORKSPACES } from "@/data/workspaces";
+import { DmsTopBar } from "@/components/niri/DmsTopBar";
+import { WorkspaceStrip } from "@/components/niri/WorkspaceStrip";
+import { NiriWindow } from "@/components/niri/NiriWindow";
+import { NiriOverview } from "@/components/niri/NiriOverview";
+import {
+  ApmExperienceWindow,
+  AwsProjectWindow,
+  ContactWindow,
+  EducationWindow,
+  HeroWindow,
+  JpExperienceWindow,
+  PlacaVisionProjectWindow,
+  SofiaProjectWindow,
+  SoftSkillsWindow,
+  StackWindow,
+} from "@/components/niri/WindowContents";
 import { CommandPalette } from "@/components/layout/CommandPalette";
-import { SpatialCanvas } from "@/components/graph/SpatialCanvas";
-import { FloatingHud } from "@/components/graph/FloatingHud";
-import { NodeInspector } from "@/components/graph/NodeInspector";
+
+const WHEEL_THRESHOLD = 32;
+const WHEEL_LOCK_MS = 480;
+const WHEEL_RESET_MS = 160;
 
 export function PortfolioClient() {
-  const { scrollYProgress } = useScroll();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [mode, setMode] = useState<"guided" | "free">("guided");
-  const [activeStopIndex, setActiveStopIndex] = useState(0);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [categoryFilter, setCategoryFilter] = useState<NodeCategory | "all">("all");
-  const [focusTarget, setFocusTarget] = useState<{
-    x: number;
-    y: number;
-    ts: number;
-  } | null>(null);
+  const reducedMotion = Boolean(useReducedMotion());
+  const [isMobile, setIsMobile] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState(0);
+  const [activeWindowByWs, setActiveWindowByWs] = useState<number[]>(() =>
+    WORKSPACES.map(() => 0)
+  );
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
 
-  const activeStopRef = useRef(0);
+  const stageContainerRef = useRef<HTMLDivElement | null>(null);
+  const ws0Ref = useRef<HTMLElement | null>(null);
+  const ws1Ref = useRef<HTMLElement | null>(null);
+  const ws2Ref = useRef<HTMLElement | null>(null);
+  const ws3Ref = useRef<HTMLElement | null>(null);
 
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (mode !== "guided") return;
-    let nearest = 0;
-    let minDist = Infinity;
-    for (let i = 0; i < WAYPOINTS.length; i++) {
-      const dist = Math.abs(latest - WAYPOINTS[i].progress);
-      if (dist < minDist) {
-        minDist = dist;
-        nearest = i;
-      }
-    }
-    if (nearest !== activeStopRef.current) {
-      activeStopRef.current = nearest;
-      setActiveStopIndex(nearest);
-    }
+  const wheelAccumRef = useRef(0);
+  const wheelLockUntilRef = useRef(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
+
+  const stateRef = useRef({
+    activeWorkspace: 0,
+    activeWindowByWs: WORKSPACES.map(() => 0),
+    overviewOpen: false,
+    spotlightOpen: false,
   });
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
+    stateRef.current = {
+      activeWorkspace,
+      activeWindowByWs,
+      overviewOpen,
+      spotlightOpen,
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeWindowByWs, activeWorkspace, overviewOpen, spotlightOpen]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const handleJumpToStop = useCallback((index: number) => {
-    const clamped = Math.max(0, Math.min(WAYPOINTS.length - 1, index));
-    setMode("guided");
-    setSelectedNodeId(null);
-    setCategoryFilter("all");
-    activeStopRef.current = clamped;
-    setActiveStopIndex(clamped);
+  // Solo mobile usa scroll vertical nativo con IntersectionObserver
+  useEffect(() => {
+    if (!isMobile) return;
+    const els = [ws0Ref.current, ws1Ref.current, ws2Ref.current, ws3Ref.current].filter(
+      (el): el is HTMLElement => el !== null
+    );
+    if (!els.length) return;
 
-    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-    const targetY = maxScroll * WAYPOINTS[clamped].progress;
-    window.scrollTo({ top: targetY, behavior: "smooth" });
-  }, []);
+    const ratios = new Map<number, number>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const idx = Number((entry.target as HTMLElement).dataset.workspaceIndex);
+          if (!Number.isNaN(idx)) {
+            ratios.set(idx, entry.intersectionRatio);
+          }
+        }
+        let bestIdx = -1;
+        let bestRatio = 0;
+        ratios.forEach((ratio, idx) => {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx >= 0) {
+          setActiveWorkspace(bestIdx);
+        }
+      },
+      { threshold: [0, 0.15, 0.35, 0.6, 0.85] }
+    );
 
-  const handleSelectNode = useCallback((nodeId: string) => {
-    const node = GRAPH_NODES.find((n) => n.id === nodeId);
-    if (!node) return;
-    setSelectedNodeId(nodeId);
-    setMode("free");
-    setCategoryFilter("all");
-    setFocusTarget({ x: node.x, y: node.y, ts: Date.now() });
-  }, []);
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [isMobile]);
 
-  const handleToggleMode = useCallback(() => {
-    setMode((prev) => {
-      if (prev === "guided") {
-        setFocusTarget(null);
-        return "free";
-      }
-      setSelectedNodeId(null);
-      setCategoryFilter("all");
-      return "guided";
+  const handleWindowChange = useCallback((wsIndex: number, winIndex: number) => {
+    setActiveWindowByWs((prev) => {
+      if (prev[wsIndex] === winIndex) return prev;
+      const next = [...prev];
+      next[wsIndex] = winIndex;
+      return next;
     });
   }, []);
 
+  const navigateTo = useCallback(
+    (wsIndex: number, winIndex: number) => {
+      const clampedWs = Math.max(0, Math.min(WORKSPACES.length - 1, wsIndex));
+      const ws = WORKSPACES[clampedWs];
+      const clampedWin = Math.max(0, Math.min(ws.windows.length - 1, winIndex));
+
+      setActiveWorkspace(clampedWs);
+      handleWindowChange(clampedWs, clampedWin);
+
+      if (!isMobile) return;
+
+      const section = [ws0Ref.current, ws1Ref.current, ws2Ref.current, ws3Ref.current][clampedWs];
+      if (!section) return;
+      section.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      const winId = ws.windows[clampedWin].id;
+      window.setTimeout(
+        () => {
+          document.getElementById(winId)?.scrollIntoView({
+            behavior: reducedMotion ? "auto" : "smooth",
+            inline: "center",
+            block: "nearest",
+          });
+        },
+        reducedMotion ? 0 : 180
+      );
+    },
+    [handleWindowChange, isMobile, reducedMotion]
+  );
+
+  // Gestor discreto de rueda y touchpad con auto-switch entre workspaces en desktop
+  useEffect(() => {
+    if (isMobile) return;
+    const container = stageContainerRef.current;
+    if (!container) return;
+
+    const onWheel = (e: WheelEvent) => {
+      const current = stateRef.current;
+      if (current.overviewOpen || current.spotlightOpen || e.ctrlKey || e.metaKey) return;
+
+      const useX = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      let rawDelta = useX ? e.deltaX : e.deltaY;
+      if (e.deltaMode === 1) rawDelta *= 32;
+      else if (e.deltaMode === 2) rawDelta *= 400;
+      if (rawDelta === 0) return;
+
+      // Respetar scroll interno si el contenido excede el alto disponible en pantallas bajas
+      if (!useX) {
+        const scrollEl = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+          "[data-niri-scroll]"
+        );
+        if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 2) {
+          const canScrollDown =
+            rawDelta > 0 && scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 2;
+          const canScrollUp = rawDelta < 0 && scrollEl.scrollTop > 2;
+          if (canScrollDown || canScrollUp) {
+            return;
+          }
+        }
+      }
+
+      e.preventDefault();
+
+      const now = Date.now();
+      if (now < wheelLockUntilRef.current) return;
+
+      wheelAccumRef.current += rawDelta;
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+      wheelResetTimerRef.current = window.setTimeout(() => {
+        wheelAccumRef.current = 0;
+        wheelResetTimerRef.current = null;
+      }, WHEEL_RESET_MS);
+
+      if (Math.abs(wheelAccumRef.current) < WHEEL_THRESHOLD) return;
+
+      const dir = wheelAccumRef.current > 0 ? 1 : -1;
+      wheelAccumRef.current = 0;
+      wheelLockUntilRef.current = now + WHEEL_LOCK_MS;
+
+      const wsIdx = current.activeWorkspace;
+      const winIdx = current.activeWindowByWs[wsIdx] ?? 0;
+      const ws = WORKSPACES[wsIdx];
+
+      if (dir > 0) {
+        if (winIdx < ws.windows.length - 1) {
+          navigateTo(wsIdx, winIdx + 1);
+        } else if (wsIdx < WORKSPACES.length - 1) {
+          navigateTo(wsIdx + 1, 0);
+        }
+      } else {
+        if (winIdx > 0) {
+          navigateTo(wsIdx, winIdx - 1);
+        } else if (wsIdx > 0) {
+          const prevWs = WORKSPACES[wsIdx - 1];
+          navigateTo(wsIdx - 1, prevWs.windows.length - 1);
+        }
+      }
+    };
+
+    container.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      container.removeEventListener("wheel", onWheel);
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+    };
+  }, [isMobile, navigateTo]);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOverviewOpen(false);
+        setSpotlightOpen((prev) => !prev);
+        return;
+      }
+
+      if (spotlightOpen) return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isEditing =
+        tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable;
+      if (isEditing) return;
+
+      if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (document.activeElement === document.body || overviewOpen) {
+          e.preventDefault();
+          setOverviewOpen((prev) => !prev);
+        }
+        return;
+      }
+
+      if (e.key.toLowerCase() === "o" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        setOverviewOpen((prev) => !prev);
+        return;
+      }
+
+      if (overviewOpen) return;
+
+      const currentWin = activeWindowByWs[activeWorkspace] ?? 0;
+      const currentWs = WORKSPACES[activeWorkspace];
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (currentWin < currentWs.windows.length - 1) {
+          navigateTo(activeWorkspace, currentWin + 1);
+        } else if (activeWorkspace < WORKSPACES.length - 1) {
+          navigateTo(activeWorkspace + 1, 0);
+        }
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (currentWin > 0) {
+          navigateTo(activeWorkspace, currentWin - 1);
+        } else if (activeWorkspace > 0) {
+          const prevWs = WORKSPACES[activeWorkspace - 1];
+          navigateTo(activeWorkspace - 1, prevWs.windows.length - 1);
+        }
+      } else if (e.key === "ArrowDown" || e.key === "PageDown") {
+        e.preventDefault();
+        if (activeWorkspace < WORKSPACES.length - 1) {
+          navigateTo(activeWorkspace + 1, activeWindowByWs[activeWorkspace + 1] ?? 0);
+        }
+      } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        e.preventDefault();
+        if (activeWorkspace > 0) {
+          navigateTo(activeWorkspace - 1, activeWindowByWs[activeWorkspace - 1] ?? 0);
+        }
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        navigateTo(0, 0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        const lastWs = WORKSPACES[WORKSPACES.length - 1];
+        navigateTo(lastWs.index, lastWs.windows.length - 1);
+      } else if (["1", "2", "3", "4"].includes(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        const wsIdx = Number(e.key) - 1;
+        navigateTo(wsIdx, activeWindowByWs[wsIdx] ?? 0);
+      }
+    };
+
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeWindowByWs, activeWorkspace, navigateTo, overviewOpen, spotlightOpen]);
+
+  const activeWinIndex = activeWindowByWs[activeWorkspace] ?? 0;
+
+  const progressRatio = useMemo(() => {
+    const before = WORKSPACES.slice(0, activeWorkspace).reduce(
+      (acc, ws) => acc + ws.windows.length,
+      0
+    );
+    const total = ALL_WINDOWS.length;
+    return total > 0 ? (before + activeWinIndex + 1) / total : 0;
+  }, [activeWinIndex, activeWorkspace]);
+
+  const workspaceNodes = (
+    <>
+      <WorkspaceStrip
+        workspace={WORKSPACES[0]}
+        isActiveWorkspace={activeWorkspace === 0}
+        activeWindowIndex={activeWindowByWs[0] ?? 0}
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        isLastWorkspace={false}
+        sectionRef={isMobile ? ws0Ref : undefined}
+        onWindowChange={handleWindowChange}
+        onFocusWindow={navigateTo}
+        onNextWorkspace={() => navigateTo(1, 0)}
+      >
+        <NiriWindow
+          id="w1-hero"
+          label="Presentacion"
+          isActive={activeWorkspace === 0 && (activeWindowByWs[0] ?? 0) === 0}
+          onFocus={() => navigateTo(0, 0)}
+        >
+          <HeroWindow
+            onGoToExperience={() => navigateTo(1, 0)}
+            onNavigateWorkspace={(wsIdx) => navigateTo(wsIdx, 0)}
+          />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w1-stack"
+          label="Stack Tecnico"
+          isActive={activeWorkspace === 0 && (activeWindowByWs[0] ?? 0) === 1}
+          onFocus={() => navigateTo(0, 1)}
+        >
+          <StackWindow />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w1-soft"
+          label="Habilidades y Entorno"
+          isActive={activeWorkspace === 0 && (activeWindowByWs[0] ?? 0) === 2}
+          onFocus={() => navigateTo(0, 2)}
+        >
+          <SoftSkillsWindow />
+        </NiriWindow>
+      </WorkspaceStrip>
+
+      <WorkspaceStrip
+        workspace={WORKSPACES[1]}
+        isActiveWorkspace={activeWorkspace === 1}
+        activeWindowIndex={activeWindowByWs[1] ?? 0}
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        isLastWorkspace={false}
+        sectionRef={isMobile ? ws1Ref : undefined}
+        onWindowChange={handleWindowChange}
+        onFocusWindow={navigateTo}
+        onNextWorkspace={() => navigateTo(2, 0)}
+      >
+        <NiriWindow
+          id="w2-apm"
+          label="APM Inversiones - SOFI"
+          isActive={activeWorkspace === 1 && (activeWindowByWs[1] ?? 0) === 0}
+          onFocus={() => navigateTo(1, 0)}
+        >
+          <ApmExperienceWindow />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w2-jp"
+          label="J&P Perifericos - Analisis"
+          isActive={activeWorkspace === 1 && (activeWindowByWs[1] ?? 0) === 1}
+          onFocus={() => navigateTo(1, 1)}
+        >
+          <JpExperienceWindow />
+        </NiriWindow>
+      </WorkspaceStrip>
+
+      <WorkspaceStrip
+        workspace={WORKSPACES[2]}
+        isActiveWorkspace={activeWorkspace === 2}
+        activeWindowIndex={activeWindowByWs[2] ?? 0}
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        isLastWorkspace={false}
+        sectionRef={isMobile ? ws2Ref : undefined}
+        onWindowChange={handleWindowChange}
+        onFocusWindow={navigateTo}
+        onNextWorkspace={() => navigateTo(3, 0)}
+      >
+        <NiriWindow
+          id="w3-sofia"
+          label="sofIA - SENATI"
+          isActive={activeWorkspace === 2 && (activeWindowByWs[2] ?? 0) === 0}
+          onFocus={() => navigateTo(2, 0)}
+        >
+          <SofiaProjectWindow />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w3-aws"
+          label="Infraestructura Cloud Multi-Tenant en AWS - SENATI"
+          isActive={activeWorkspace === 2 && (activeWindowByWs[2] ?? 0) === 1}
+          onFocus={() => navigateTo(2, 1)}
+        >
+          <AwsProjectWindow />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w3-placavision"
+          label="PlacaVision - SENATI"
+          isActive={activeWorkspace === 2 && (activeWindowByWs[2] ?? 0) === 2}
+          onFocus={() => navigateTo(2, 2)}
+        >
+          <PlacaVisionProjectWindow />
+        </NiriWindow>
+      </WorkspaceStrip>
+
+      <WorkspaceStrip
+        workspace={WORKSPACES[3]}
+        isActiveWorkspace={activeWorkspace === 3}
+        activeWindowIndex={activeWindowByWs[3] ?? 0}
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        isLastWorkspace={true}
+        sectionRef={isMobile ? ws3Ref : undefined}
+        onWindowChange={handleWindowChange}
+        onFocusWindow={navigateTo}
+        onNextWorkspace={() => navigateTo(3, 1)}
+      >
+        <NiriWindow
+          id="w4-education"
+          label="Formacion y Certificaciones"
+          isActive={activeWorkspace === 3 && (activeWindowByWs[3] ?? 0) === 0}
+          onFocus={() => navigateTo(3, 0)}
+        >
+          <EducationWindow />
+        </NiriWindow>
+
+        <NiriWindow
+          id="w4-contact"
+          label="Contacto Directo"
+          isActive={activeWorkspace === 3 && (activeWindowByWs[3] ?? 0) === 1}
+          onFocus={() => navigateTo(3, 1)}
+        >
+          <ContactWindow />
+        </NiriWindow>
+      </WorkspaceStrip>
+    </>
+  );
+
   return (
-    <div className="relative bg-[#0b0f17] text-[#eef2f8]">
-      {/* Native vertical scroll track driving the full-screen spatial camera */}
-      <div className="h-[600dvh] w-full" aria-hidden="true" />
+    <div
+      ref={stageContainerRef}
+      className={
+        isMobile ? "relative min-h-screen overflow-x-clip" : "fixed inset-0 overflow-hidden"
+      }
+    >
+      <div aria-hidden="true" className="niri-backdrop pointer-events-none fixed inset-0 -z-10" />
 
-      <Navbar
-        mode={mode}
-        activeStopIndex={activeStopIndex}
-        onJumpToStop={handleJumpToStop}
-        onToggleMode={handleToggleMode}
-        onOpenPalette={() => setPaletteOpen(true)}
+      <DmsTopBar
+        activeWorkspace={activeWorkspace}
+        activeWindowIndex={activeWinIndex}
+        progressRatio={progressRatio}
+        isMobile={isMobile}
+        onSelectWorkspace={(wsIdx) => navigateTo(wsIdx, activeWindowByWs[wsIdx] ?? 0)}
+        onOpenOverview={() => setOverviewOpen(true)}
+        onOpenSpotlight={() => {
+          setOverviewOpen(false);
+          setSpotlightOpen(true);
+        }}
+        reducedMotion={reducedMotion}
       />
 
-      <SpatialCanvas
-        scrollYProgress={scrollYProgress}
-        mode={mode}
-        activeStopIndex={activeStopIndex}
-        selectedNodeId={selectedNodeId}
-        categoryFilter={categoryFilter}
-        focusTarget={focusTarget}
-        onSelectNode={handleSelectNode}
-        onChangeCategoryFilter={setCategoryFilter}
-      />
+      {isMobile ? (
+        <main className="pt-12 pb-6">{workspaceNodes}</main>
+      ) : (
+        <main className="h-full w-full overflow-hidden pt-12">
+          <motion.div
+            initial={false}
+            animate={{ y: `-${activeWorkspace * 100}%` }}
+            transition={
+              reducedMotion
+                ? { duration: 0 }
+                : { duration: 0.42, ease: [0.05, 0.9, 0.5, 1.2] }
+            }
+            className="flex h-full w-full flex-col will-change-transform"
+          >
+            {workspaceNodes}
+          </motion.div>
+        </main>
+      )}
 
-      <FloatingHud
-        activeStopIndex={activeStopIndex}
-        mode={mode}
-        onJumpToStop={handleJumpToStop}
-        onSelectNode={handleSelectNode}
-      />
-
-      <NodeInspector
-        nodeId={selectedNodeId}
-        onSelectNode={handleSelectNode}
-        onClose={() => setSelectedNodeId(null)}
+      <NiriOverview
+        open={overviewOpen}
+        activeWorkspace={activeWorkspace}
+        activeWindowByWs={activeWindowByWs}
+        reducedMotion={reducedMotion}
+        onClose={() => setOverviewOpen(false)}
+        onSelect={navigateTo}
       />
 
       <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onSelectNode={handleSelectNode}
-        onSelectStopIndex={handleJumpToStop}
+        open={spotlightOpen}
+        onClose={() => setSpotlightOpen(false)}
+        onNavigate={navigateTo}
+        onOpenOverview={() => setOverviewOpen(true)}
       />
     </div>
   );

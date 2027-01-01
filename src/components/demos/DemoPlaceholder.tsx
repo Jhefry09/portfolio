@@ -1,6 +1,7 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft, Stack, CheckCircle } from "@phosphor-icons/react/dist/ssr";
-import { ProjectSlug, getProjectBySlug } from "@/data/projects";
+import { ArrowLeft, CheckCircle, Flask, Stack } from "@phosphor-icons/react/dist/ssr";
+import { type ProjectSlug, getProjectBySlug } from "@/data/projects";
 import { DemoShell } from "./DemoShell";
 
 interface DemoPlaceholderProps {
@@ -12,60 +13,88 @@ export function DemoPlaceholder({ slug }: DemoPlaceholderProps) {
   if (!project) return null;
 
   return (
-    <DemoShell currentSlug={slug} title={project.title}>
-      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="rounded-xl border border-[#232f45] bg-[#131926] p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-mono text-xs text-[#4f8ff7]">{project.category}</span>
-            <span className="rounded-md border border-[#232f45] bg-[#0b0f17] px-2.5 py-1 font-mono text-xs text-[#e0a952]">
-              {project.phaseLabel} · Estructura lista
-            </span>
-          </div>
+    <ViewTransition
+      enter={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "none",
+      }}
+      exit={{
+        "nav-forward": "nav-forward",
+        "nav-back": "nav-back",
+        default: "none",
+      }}
+      default="none"
+    >
+      <DemoShell currentSlug={slug} title={project.title}>
+        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="niri-window-shape niri-window-shadow overflow-hidden border-2 border-[#9dbbfd] bg-[var(--niri-surface-active)]">
+            <div className="p-6 sm:p-10">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h1 className="font-display text-3xl font-bold tracking-[-0.03em] text-[var(--niri-ink)] text-balance sm:text-4xl">
+                    {project.title}
+                  </h1>
+                  <p className="mt-2 text-base font-medium text-[var(--niri-ink)]">
+                    {project.subtitle}
+                  </p>
+                  <p className="mt-1 text-xs text-[var(--niri-ink-secondary)]">
+                    {project.organization} | {project.category}
+                  </p>
+                </div>
 
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#eef2f8] sm:text-4xl">
-            {project.title}
-          </h1>
-          <p className="mt-1.5 text-base font-medium text-[#cbd5e1]">{project.subtitle}</p>
-          <p className="mt-4 text-sm leading-relaxed text-[#9aa8bf]">{project.summary}</p>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#9dbbfd]">
+                  <Flask size={14} weight="regular" />
+                  <span>{project.demoStatus}</span>
+                </span>
+              </div>
 
-          <div className="mt-6 flex flex-wrap gap-2">
-            {project.stack.map((tech) => (
-              <span
-                key={tech}
-                className="rounded-md border border-[#232f45] bg-[#0b0f17] px-2.5 py-1 font-mono text-xs text-[#eef2f8]"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
+              <p className="mt-5 max-w-[66ch] text-[15px] leading-[1.6] text-[var(--niri-ink-secondary)] text-pretty">
+                {project.summary}
+              </p>
 
-          <div className="mt-8 border-t border-[#232f45] pt-6">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#eef2f8]">
-              <Stack size={18} weight="bold" className="text-[#4f8ff7]" />
-              <h2>Modulos preparados para acoplar en {project.phaseLabel}</h2>
+              <p className="mt-5 text-sm font-medium text-[var(--niri-ink)]">
+                {project.stack.join("  |  ")}
+              </p>
             </div>
 
-            <ul className="mt-4 space-y-2.5">
-              {project.plannedDemoFeatures.map((item) => (
-                <li key={item} className="flex items-start gap-2.5 text-sm text-[#9aa8bf]">
-                  <CheckCircle size={17} weight="bold" className="mt-0.5 shrink-0 text-[#5bb386]" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            <div className="border-t border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] p-6 sm:p-10">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--niri-ink)]">
+                <Stack size={18} weight="regular" className="text-[#9dbbfd]" />
+                <h2>Alcance previsto para la version mockeada ({project.phaseLabel})</h2>
+              </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-lg bg-[#4f8ff7] px-4 py-2.5 text-xs font-semibold text-[#0b0f17] transition-colors hover:bg-[#6ba2ff]"
-            >
-              <ArrowLeft size={15} weight="bold" />
-              <span>Volver al grafo</span>
-            </Link>
+              <p className="mt-2 max-w-[66ch] text-sm leading-[1.6] text-[var(--niri-ink-secondary)]">
+                Mientras se implementa la simulacion interactiva con datos sinteticos, este enlace actua como vista previa del proyecto sin exponer entornos privados.
+              </p>
+
+              <ul className="mt-5 divide-y divide-[var(--niri-border-subtle)]">
+                {project.plannedDemoFeatures.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 py-3 text-sm text-[var(--niri-ink)]">
+                    <CheckCircle
+                      size={17}
+                      weight="regular"
+                      className="mt-0.5 shrink-0 text-[var(--niri-success)]"
+                    />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-7">
+                <Link
+                  href="/"
+                  transitionTypes={["nav-back"]}
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-[#9dbbfd] px-5 text-sm font-semibold text-[#0b0e17] whitespace-nowrap transition-colors hover:bg-[var(--niri-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
+                >
+                  <ArrowLeft size={15} weight="bold" />
+                  <span>Volver al portfolio</span>
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-    </DemoShell>
+      </DemoShell>
+    </ViewTransition>
   );
 }

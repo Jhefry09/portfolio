@@ -1,26 +1,223 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  --color-canvas: #0b0f17;
-  --color-surface: #131926;
-  --color-elevated: #1a2233;
-  --color-border: #232f45;
-  --color-ink: #eef2f8;
-  --color-muted: #9aa8bf;
-  --color-accent: #4f8ff7;
-  --color-lamp: #e0a952;
+:root {
+  --niri-bg: oklch(0.165 0.022 262);
+  --niri-surface: oklch(0.205 0.024 262);
+  --niri-surface-active: oklch(0.222 0.026 262);
+  --niri-surface-committed: oklch(0.255 0.044 262);
+  --niri-surface-deep: oklch(0.182 0.021 262);
+  --niri-ink: oklch(0.945 0.014 264);
+  --niri-ink-secondary: oklch(0.765 0.028 262);
+  --niri-ink-muted: oklch(0.655 0.024 262);
+  --niri-accent: #9dbbfd;
+  --niri-accent-hover: oklch(0.84 0.095 262);
+  --niri-border: oklch(0.35 0.024 262 / 0.55);
+  --niri-border-subtle: oklch(0.35 0.024 262 / 0.34);
+  --niri-success: oklch(0.85 0.16 150);
+  --niri-bar-bg: oklch(0.19 0.024 262 / 0.92);
+  --duration-exit: 150ms;
+  --duration-enter: 210ms;
+  --duration-move: 400ms;
 }
 
-.obsidian-grid {
-  background-color: #0d131f;
-  background-image: radial-gradient(rgba(79, 143, 247, 0.16) 1px, transparent 1px);
-  background-size: 24px 24px;
+@theme inline {
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --color-canvas: var(--niri-bg);
+  --color-surface: var(--niri-surface);
+  --color-surface-active: var(--niri-surface-active);
+  --color-surface-committed: var(--niri-surface-committed);
+  --color-surface-deep: var(--niri-surface-deep);
+  --color-ink: var(--niri-ink);
+  --color-ink-secondary: var(--niri-ink-secondary);
+  --color-ink-muted: var(--niri-ink-muted);
+  --color-accent: var(--niri-accent);
+  --color-accent-hover: var(--niri-accent-hover);
+  --color-border-strong: var(--niri-border);
+  --color-border-subtle: var(--niri-border-subtle);
+  --color-success: var(--niri-success);
+}
+
+body {
+  caret-color: var(--niri-accent);
+  text-underline-offset: 0.22em;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--niri-accent) 32%, transparent);
+  color: var(--niri-ink);
+}
+
+.niri-backdrop {
+  background-color: var(--niri-bg);
+  background-image:
+    radial-gradient(
+      ellipse 75% 50% at 15% 10%,
+      oklch(0.24 0.045 262 / 0.55),
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 65% 45% at 88% 88%,
+      oklch(0.22 0.038 262 / 0.45),
+      transparent 68%
+    );
+}
+
+.niri-window-shape {
+  border-radius: 24px;
+  corner-shape: squircle;
+}
+
+.niri-window-shadow {
+  box-shadow: 0 28px 64px -20px oklch(0.06 0.02 262 / 0.85);
+}
+
+.niri-pill {
+  background-color: var(--niri-bar-bg);
+  border: 1px solid var(--niri-border-subtle);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.niri-scroll-inner {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.45 0.04 262 / 0.55) transparent;
+}
+
+.niri-scroll-inner::-webkit-scrollbar {
+  width: 6px;
+}
+
+.niri-scroll-inner::-webkit-scrollbar-thumb {
+  background-color: oklch(0.45 0.04 262 / 0.55);
+  border-radius: 9999px;
+}
+
+/* Barra de progreso mobile con CSS Scroll-Driven Animations (0 JS) */
+.dms-scroll-progress {
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+@supports (animation-timeline: scroll()) {
+  .dms-scroll-progress {
+    opacity: 1;
+    animation: dms-progress-fill linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes dms-progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* View Transitions cross-browser entre / y /demos/* */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(dms-topbar) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(dms-topbar) {
+  display: none;
+}
+
+::view-transition-new(dms-topbar) {
+  animation: none;
+}
+
+::view-transition-old(.nav-forward) {
+  --slide-offset: -48px;
+  animation:
+    var(--duration-exit) ease-in both vt-fade reverse,
+    var(--duration-move) ease-in-out both vt-slide reverse;
+}
+
+::view-transition-new(.nav-forward) {
+  --slide-offset: 48px;
+  animation:
+    var(--duration-enter) ease-out var(--duration-exit) both vt-fade,
+    var(--duration-move) ease-in-out both vt-slide;
+}
+
+::view-transition-old(.nav-back) {
+  --slide-offset: 48px;
+  animation:
+    var(--duration-exit) ease-in both vt-fade reverse,
+    var(--duration-move) ease-in-out both vt-slide reverse;
+}
+
+::view-transition-new(.nav-back) {
+  --slide-offset: -48px;
+  animation:
+    var(--duration-enter) ease-out var(--duration-exit) both vt-fade,
+    var(--duration-move) ease-in-out both vt-slide;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .dms-scroll-progress {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Flask } from "@phosphor-icons/react";
-import { PROJECTS, ProjectSlug } from "@/data/projects";
+import { PROJECTS, type ProjectSlug } from "@/data/projects";
 
 interface DemoShellProps {
   currentSlug: ProjectSlug;
@@ -13,24 +13,32 @@ interface DemoShellProps {
 
 export function DemoShell({ currentSlug, title, children }: DemoShellProps) {
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-[#eef2f8]">
-      <header className="sticky top-0 z-40 border-b border-[#232f45] bg-[#0b0f17]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="relative min-h-screen bg-[var(--niri-bg)] text-[var(--niri-ink)]">
+      <div aria-hidden="true" className="niri-backdrop pointer-events-none fixed inset-0 -z-10" />
+
+      <header
+        style={{ viewTransitionName: "dms-topbar" }}
+        className="sticky top-0 z-40 h-12 border-b border-[var(--niri-border-subtle)] bg-[var(--niri-bar-bg)] px-2 sm:px-4"
+      >
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#232f45] bg-[#131926] px-3 py-1.5 text-xs font-medium text-[#eef2f8] transition-colors hover:border-[#4f8ff7]/70 hover:text-[#4f8ff7]"
+              transitionTypes={["nav-back"]}
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--niri-border)] bg-[var(--niri-surface)] px-3 text-xs font-medium text-[var(--niri-ink)] whitespace-nowrap transition-colors hover:border-[#9dbbfd] hover:text-[#9dbbfd] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd]"
             >
               <ArrowLeft size={14} weight="bold" />
-              <span>Portfolio</span>
+              <span>Volver al portfolio</span>
             </Link>
-            <span className="truncate text-sm font-semibold text-[#eef2f8]">{title}</span>
+            <span className="truncate font-display text-sm font-semibold text-[var(--niri-ink)]">
+              {title}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-1.5 rounded-md border border-[#e0a952]/35 bg-[#e0a952]/10 px-2.5 py-1 font-mono text-[11px] text-[#e0a952] sm:inline-flex">
-              <Flask size={13} weight="bold" />
-              <span>Entorno simulado con datos sinteticos</span>
+            <span className="hidden items-center gap-1.5 text-xs text-[var(--niri-ink-secondary)] sm:inline-flex">
+              <Flask size={14} weight="regular" className="text-[#9dbbfd]" />
+              <span>Vista previa simulada</span>
             </span>
 
             <nav className="hidden items-center gap-1 md:flex" aria-label="Cambiar de demo">
@@ -40,10 +48,10 @@ export function DemoShell({ currentSlug, title, children }: DemoShellProps) {
                   <Link
                     key={proj.slug}
                     href={proj.href}
-                    className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9dbbfd] ${
                       active
-                        ? "bg-[#4f8ff7] font-semibold text-[#0b0f17]"
-                        : "text-[#9aa8bf] hover:bg-[#131926] hover:text-[#eef2f8]"
+                        ? "bg-[#9dbbfd] font-semibold text-[#0b0e17]"
+                        : "text-[var(--niri-ink-secondary)] hover:bg-[var(--niri-surface-committed)] hover:text-[var(--niri-ink)]"
                     }`}
                   >
                     {proj.slug}

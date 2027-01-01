@@ -3,22 +3,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  MagnifyingGlass,
   ArrowRight,
-  FilePdf,
+  AppWindow,
   Copy,
-  Graph,
-  RocketLaunch,
+  FilePdf,
+  Flask,
+  MagnifyingGlass,
+  Phone,
+  SquaresFour,
   X,
 } from "@phosphor-icons/react";
-import { CATEGORY_META, GRAPH_NODES, WAYPOINTS } from "@/data/graph";
-import { PROFILE } from "@/data/profile";
+import { ALL_WINDOWS, WORKSPACES } from "@/data/workspaces";
+import { PROJECTS } from "@/data/projects";
+import { PROFILE, SKILL_GROUPS } from "@/data/profile";
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
-  onSelectNode: (nodeId: string) => void;
-  onSelectStopIndex: (index: number) => void;
+  onNavigate: (wsIndex: number, winIndex: number) => void;
+  onOpenOverview: () => void;
 }
 
 interface PaletteItem {
@@ -26,29 +29,83 @@ interface PaletteItem {
   label: string;
   group: string;
   hint?: string;
+  keywords?: string;
+  kind: "demo" | "window" | "overview" | "cv" | "email" | "phone";
   action: () => void;
-  kind: "project" | "node" | "chapter" | "action";
 }
 
 export function CommandPalette({
   open,
   onClose,
-  onSelectNode,
-  onSelectStopIndex,
+  onNavigate,
+  onOpenOverview,
 }: CommandPaletteProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [copiedEmail, setCopiedEmail] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<"email" | "phone" | null>(null);
 
   const items = useMemo<PaletteItem[]>(() => {
+    const windowItems: PaletteItem[] = ALL_WINDOWS.map((win) => {
+      const ws = WORKSPACES[win.workspaceIndex];
+      return {
+        id: `win-${win.id}`,
+        label: win.title,
+        group: `Workspace ${ws.index + 1}: ${ws.label}`,
+        hint: win.subtitle,
+        keywords: win.keywords.join(" "),
+        kind: "window",
+        action: () => {
+          onNavigate(win.workspaceIndex, win.windowIndex);
+          onClose();
+        },
+      };
+    });
+
+    const demoItems: PaletteItem[] = PROJECTS.map((project) => ({
+      id: `demo-${project.slug}`,
+      label: `Demo simulada: ${project.title}`,
+      group: project.organization,
+      hint: project.demoStatus,
+      keywords: project.stack.join(" "),
+      kind: "demo",
+      action: () => {
+        router.push(project.href);
+        onClose();
+      },
+    }));
+
+    const skillShortcuts: PaletteItem[] = SKILL_GROUPS.map((group) => ({
+      id: `skill-${group.id}`,
+      label: `Stack: ${group.category}`,
+      group: "Habilidades tecnicas",
+      hint: group.items.slice(0, 4).join(", "),
+      keywords: group.items.join(" "),
+      kind: "window",
+      action: () => {
+        onNavigate(0, 1);
+        onClose();
+      },
+    }));
+
     const quickActions: PaletteItem[] = [
+      {
+        id: "action-overview",
+        label: "Abrir vista general de workspaces",
+        group: "Acciones",
+        hint: "Tab u O",
+        kind: "overview",
+        action: () => {
+          onClose();
+          onOpenOverview();
+        },
+      },
       {
         id: "action-cv",
         label: "Descargar CV en PDF",
         group: "Acciones",
         hint: "cv_jhefry_cabanillas.pdf",
-        kind: "action",
+        kind: "cv",
         action: () => {
           window.open(PROFILE.cvUrl, "_blank", "noopener,noreferrer");
           onClose();
@@ -56,70 +113,45 @@ export function CommandPalette({
       },
       {
         id: "action-email",
-        label: copiedEmail ? "Correo copiado al portapapeles" : "Copiar correo electronico",
+        label: copiedKey === "email" ? "Correo copiado" : "Copiar correo electronico",
         group: "Acciones",
         hint: PROFILE.email,
-        kind: "action",
+        kind: "email",
         action: () => {
           navigator.clipboard?.writeText(PROFILE.email);
-          setCopiedEmail(true);
-          setTimeout(() => setCopiedEmail(false), 1500);
+          setCopiedKey("email");
+          setTimeout(() => setCopiedKey(null), 1500);
+        },
+      },
+      {
+        id: "action-phone",
+        label: copiedKey === "phone" ? "Telefono copiado" : "Copiar telefono",
+        group: "Acciones",
+        hint: PROFILE.phone,
+        kind: "phone",
+        action: () => {
+          navigator.clipboard?.writeText(PROFILE.phone);
+          setCopiedKey("phone");
+          setTimeout(() => setCopiedKey(null), 1500);
         },
       },
     ];
 
-    const projectItems: PaletteItem[] = GRAPH_NODES.filter(
-      (n) => n.category === "project" && n.href
-    ).map((node) => ({
-      id: `demo-${node.id}`,
-      label: `Abrir demo: ${node.label}`,
-      group: "Demos",
-      hint: node.meta,
-      kind: "project",
-      action: () => {
-        router.push(node.href!);
-        onClose();
-      },
-    }));
-
-    const stopItems: PaletteItem[] = WAYPOINTS.map((wp, idx) => ({
-      id: `wp-${wp.id}`,
-      label: wp.title,
-      group: "Paradas del recorrido",
-      hint: wp.stepLabel,
-      kind: "chapter",
-      action: () => {
-        onSelectStopIndex(idx);
-        onClose();
-      },
-    }));
-
-    const nodeItems: PaletteItem[] = GRAPH_NODES.map((node) => ({
-      id: `node-${node.id}`,
-      label: node.label,
-      group: `Nodos (${CATEGORY_META[node.category].label})`,
-      hint: node.meta,
-      kind: "node",
-      action: () => {
-        onSelectNode(node.id);
-        onClose();
-      },
-    }));
-
-    return [...projectItems, ...quickActions, ...stopItems, ...nodeItems];
-  }, [copiedEmail, onClose, onSelectNode, onSelectStopIndex, router]);
+    return [...quickActions, ...windowItems, ...demoItems, ...skillShortcuts];
+  }, [copiedKey, onClose, onNavigate, onOpenOverview, router]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return items.slice(0, 12);
+    if (!q) return items.slice(0, 14);
     return items
       .filter(
         (item) =>
           item.label.toLowerCase().includes(q) ||
           item.group.toLowerCase().includes(q) ||
-          (item.hint && item.hint.toLowerCase().includes(q))
+          (item.hint && item.hint.toLowerCase().includes(q)) ||
+          (item.keywords && item.keywords.toLowerCase().includes(q))
       )
-      .slice(0, 12);
+      .slice(0, 14);
   }, [items, query]);
 
   const safeActiveIndex = filtered.length ? Math.min(activeIndex, filtered.length - 1) : 0;
@@ -151,18 +183,18 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#05080f]/75 px-4 pt-20 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--niri-bg)]/84 px-4 pt-20 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label="Buscador rapido"
+      aria-label="Spotlight"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-xl border border-[#232f45] bg-[#131926] shadow-2xl"
+        className="niri-window-shape niri-window-shadow w-full max-w-xl overflow-hidden border-2 border-[#9dbbfd] bg-[var(--niri-surface-active)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[#232f45] px-4 py-3">
-          <MagnifyingGlass size={18} weight="bold" className="shrink-0 text-[#4f8ff7]" />
+        <div className="flex items-center gap-3 border-b border-[var(--niri-border-subtle)] px-4 py-3.5">
+          <MagnifyingGlass size={18} weight="regular" className="shrink-0 text-[#9dbbfd]" />
           <input
             type="text"
             autoFocus
@@ -171,22 +203,22 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Buscar proyectos, nodos, skills o acciones..."
-            className="w-full bg-transparent text-sm text-[#eef2f8] placeholder:text-[#9aa8bf]/70 focus:outline-none"
+            placeholder="Buscar ventanas, proyectos, skills o contacto..."
+            className="w-full bg-transparent text-sm text-[var(--niri-ink)] placeholder:text-[var(--niri-ink-muted)] focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-[#9aa8bf] hover:bg-[#1a2233] hover:text-[#eef2f8]"
-            aria-label="Cerrar buscador"
+            className="rounded-full p-1 text-[var(--niri-ink-secondary)] hover:bg-[var(--niri-surface-committed)] hover:text-[var(--niri-ink)] focus-visible:outline-2 focus-visible:outline-[#9dbbfd]"
+            aria-label="Cerrar Spotlight"
           >
             <X size={16} weight="bold" />
           </button>
         </div>
 
-        <ul className="max-h-80 overflow-y-auto p-2" role="listbox">
+        <ul className="niri-scroll-inner max-h-80 overflow-y-auto divide-y divide-[var(--niri-border-subtle)]" role="listbox">
           {filtered.length === 0 ? (
-            <li className="px-3 py-6 text-center text-sm text-[#9aa8bf]">
+            <li className="px-4 py-6 text-center text-sm text-[var(--niri-ink-secondary)]">
               Sin coincidencias para &ldquo;{query}&rdquo;.
             </li>
           ) : (
@@ -198,27 +230,35 @@ export function CommandPalette({
                     type="button"
                     onClick={item.action}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+                    className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
                       selected
-                        ? "bg-[#1a2233] text-[#eef2f8]"
-                        : "text-[#9aa8bf] hover:bg-[#1a2233]/60"
+                        ? "bg-[var(--niri-surface-committed)] text-[var(--niri-ink)]"
+                        : "text-[var(--niri-ink-secondary)] hover:bg-[var(--niri-surface-committed)]/55"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      {item.kind === "project" ? (
-                        <RocketLaunch size={16} weight="bold" className="shrink-0 text-[#4f8ff7]" />
-                      ) : item.kind === "action" && item.id === "action-cv" ? (
-                        <FilePdf size={16} weight="bold" className="shrink-0 text-[#e0a952]" />
-                      ) : item.kind === "action" ? (
-                        <Copy size={16} weight="bold" className="shrink-0 text-[#5bb386]" />
+                      {item.kind === "demo" ? (
+                        <Flask size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
+                      ) : item.kind === "cv" ? (
+                        <FilePdf size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
+                      ) : item.kind === "overview" ? (
+                        <SquaresFour size={16} weight="regular" className="shrink-0 text-[#9dbbfd]" />
+                      ) : item.kind === "phone" || item.kind === "email" ? (
+                        item.kind === "phone" ? (
+                          <Phone size={16} weight="regular" className="shrink-0 text-[var(--niri-success)]" />
+                        ) : (
+                          <Copy size={16} weight="regular" className="shrink-0 text-[var(--niri-success)]" />
+                        )
                       ) : (
-                        <Graph size={16} weight="bold" className="shrink-0 text-[#38bdf8]" />
+                        <AppWindow size={16} weight="regular" className="shrink-0 text-[var(--niri-ink-secondary)]" />
                       )}
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#eef2f8]">{item.label}</p>
-                        <p className="truncate font-mono text-[11px] text-[#9aa8bf]">
+                        <p className="truncate text-sm font-medium text-[var(--niri-ink)]">
+                          {item.label}
+                        </p>
+                        <p className="truncate text-xs text-[var(--niri-ink-muted)]">
                           {item.group}
-                          {item.hint ? ` · ${item.hint}` : ""}
+                          {item.hint ? ` | ${item.hint}` : ""}
                         </p>
                       </div>
                     </div>
@@ -226,7 +266,7 @@ export function CommandPalette({
                       size={14}
                       weight="bold"
                       className={`shrink-0 transition-opacity ${
-                        selected ? "text-[#4f8ff7] opacity-100" : "opacity-0"
+                        selected ? "text-[#9dbbfd] opacity-100" : "opacity-0"
                       }`}
                     />
                   </button>
@@ -236,9 +276,13 @@ export function CommandPalette({
           )}
         </ul>
 
-        <div className="flex items-center justify-between border-t border-[#232f45] bg-[#0b0f17]/70 px-4 py-2 font-mono text-[11px] text-[#9aa8bf]">
-          <span>Flechas para navegar · Enter para abrir</span>
-          <span>Esc para cerrar</span>
+        <div className="flex items-center justify-between border-t border-[var(--niri-border-subtle)] bg-[var(--niri-surface-deep)] px-4 py-2.5 text-xs text-[var(--niri-ink-muted)]">
+          <span>
+            <span className="font-mono">Flechas</span> navegar | <span className="font-mono">Enter</span> abrir
+          </span>
+          <span>
+            <span className="font-mono">Esc</span> cerrar
+          </span>
         </div>
       </div>
     </div>

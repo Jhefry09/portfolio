@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Onest } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  display: "swap",
+});
+
+const onest = Onest({
+  variable: "--font-onest",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
@@ -12,14 +19,14 @@ const spaceGrotesk = Space_Grotesk({
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Jhefry Cabanillas | Desarrollador Backend y Cloud",
   description:
-    "Portfolio interactivo de Jhefry Cabanillas: arquitectura backend con NestJS y Spring Boot, infraestructura AWS CloudFormation, IA con MCP y vision artificial.",
+    "Portfolio interactivo estilo Niri y DMS de Jhefry Cabanillas: backend con NestJS y Spring Boot, infraestructura AWS CloudFormation, IA con MCP y vision artificial.",
 };
 
 export default function RootLayout({
@@ -30,9 +37,9 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} dark scroll-smooth`}
+      className={`${bricolage.variable} ${onest.variable} ${jetbrainsMono.variable} dark`}
     >
-      <body className="min-h-screen bg-[#0b0f17] text-[#eef2f8] font-sans antialiased selection:bg-[#4f8ff7]/30 selection:text-white">
+      <body className="min-h-screen overflow-x-clip bg-[var(--niri-bg)] text-[var(--niri-ink)] font-sans antialiased">
         {children}
       </body>
     </html>
